@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your own video editor with Claude Code · The Notorious RGB</title>
+<meta name="description" content="The folder, the free tools and every prompt to edit your reels with Claude Code. Tested on a real clip.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --void: #090A0C; --panel: #15161A; --line: #2B2C32; --bone: #EEE9DF; --silver: #A3A3A3; --yellow: #FFB000; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { background: var(--void); color-scheme: dark; }
+  body { margin: 0; color: var(--bone); background: var(--void); overflow-x: clip; font: 400 17px/1.55 "Space Grotesk", system-ui, sans-serif; }
+  main, footer { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+  main { padding-top: 40px; }
+  a { color: var(--yellow); }
+  .kicker { margin: 0 0 10px; color: var(--yellow); font-weight: 700; letter-spacing: .08em; font-size: 14px; text-transform: uppercase; }
+  h1 { margin: 0; font-size: clamp(40px, 11vw, 68px); line-height: 1; letter-spacing: -0.03em; }
+  h1 em { font-style: normal; color: var(--yellow); }
+  .lead { margin: 16px 0 0; color: var(--silver); font-size: 19px; max-width: 34em; }
+  h2 { margin: 64px 0 16px; font-size: 26px; letter-spacing: -0.01em; }
+  .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; counter-reset: s; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; padding: 18px; background: var(--panel); border-radius: 18px; }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--yellow); color: var(--void); font-weight: 700; }
+  .steps strong { display: block; }
+  .steps span { color: var(--silver); }
+  button { font: 700 16px "Space Grotesk", sans-serif; color: var(--void); background: var(--yellow); border: 0; border-radius: 999px; padding: 12px 20px; min-height: 44px; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--bone); border: 1px solid var(--line); font-weight: 500; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }
+  .block-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 24px 0 12px; }
+  .block-head p { margin: 0; color: var(--silver); font-size: 16px; }
+  pre { margin: 0; padding: 20px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); white-space: pre-wrap; word-break: break-word; font: 400 16px/1.6 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--bone); max-height: 420px; overflow-y: auto; }
+
+  .code { margin: 0 0 56px; }
+  .code-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .code-top .num { color: var(--silver); font-size: 16px; font-weight: 500; }
+  .code h3 { margin: 4px 0 0; font-size: clamp(34px, 9vw, 48px); line-height: 1.05; letter-spacing: -0.02em; color: var(--yellow); font-weight: 700; }
+  .code h3 small { color: var(--silver); font-size: .5em; font-weight: 500; letter-spacing: 0; }
+  .code p { margin: 10px 0 16px; }
+  .code .use { color: var(--silver); font-size: 16px; margin-top: -8px; }
+
+  /* before / after */
+  .ba { position: relative; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: var(--panel); user-select: none; touch-action: pan-y; }
+  .ba img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ba .after { clip-path: inset(0 0 0 var(--p, 50%)); }
+  .ba .bar { position: absolute; top: 0; bottom: 0; left: var(--p, 50%); width: 2px; margin-left: -1px; background: var(--yellow); pointer-events: none; }
+  .ba .bar::after { content: "⟷"; position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--yellow); color: var(--void); font-size: 20px; font-weight: 700; }
+  .ba .tag { position: absolute; top: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(9,10,12,.75); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .ba .tag.b { left: 12px; } .ba .tag.a { right: 12px; color: var(--yellow); }
+  .ba input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+
+  .solo { aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: #000; } .solo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .follow p a { display: inline; min-height: 0; padding: 0; background: none; color: var(--void); text-decoration: underline; font-weight: 700; }
+  .limits { padding-left: 22px; } .limits li { margin: 0 0 12px; color: var(--silver); } .limits strong { color: var(--bone); }
+  .follow { margin: 64px 0 0; padding: 28px; border-radius: 22px; background: var(--yellow); color: var(--void); }
+  .follow h2 { margin: 0 0 8px; } .follow p { margin: 0 0 18px; }
+  .follow a { display: inline-flex; align-items: center; min-height: 44px; padding: 12px 22px; border-radius: 999px; background: var(--void); color: var(--bone); text-decoration: none; font-weight: 700; }
+  footer { margin-top: 48px; padding-top: 24px; padding-bottom: 40px; border-top: 1px solid var(--line); color: var(--silver); font-size: 15px; }
+  footer p { margin: 0 0 8px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; padding: 12px 18px; border-radius: 999px; background: var(--bone); color: var(--void); font-weight: 700; }
+  @media (prefers-reduced-motion: no-preference) { .toast { animation: up .25s ease-out; } @keyframes up { from { translate: -50% 12px; opacity: 0; } } }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 24px 0 0; } .pair figure { margin: 0; } .pair video { width: 100%; display: block; border-radius: 18px; background: var(--panel); aspect-ratio: 9 / 16; } .pair figcaption { margin-top: 8px; color: var(--silver); font-size: 16px; }
+  pre:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; } .code .use { margin-top: 12px; } .code h3 { color: var(--bone); font-size: clamp(30px, 8vw, 42px); } .need { padding-left: 22px; } .need li { margin: 0 0 10px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">From the reel · every prompt</p>
+  <h1>Your own video editor, <em>in Claude Code.</em></h1>
+  <p class="lead">Four steps, three prompts. I ran them on a 30-second clip before putting them here. Claude cut it to 14 seconds, then added the captions and the graphics.</p>
+  <div class="pair">
+    <figure><video src="media/before.mp4" controls muted playsinline preload="metadata" aria-label="Before: the raw clip with pauses and a repeated line"></video><figcaption>Raw, 29.6 s</figcaption></figure>
+    <figure><video src="media/after.mp4" controls playsinline preload="metadata" aria-label="After: the edited clip with captions and graphics"></video><figcaption>Edited by Claude, 13.9&nbsp;s</figcaption></figure>
+  </div>
+
+  <h2>What you need</h2>
+  <ul class="need">
+    <li><strong>A paid Claude plan.</strong> Claude Code isn't in the free one. Pro is $20 a month, or $17 if you pay for the year.</li>
+    <li><strong>The Claude desktop app</strong>, on Mac or Windows. <a href="https://code.claude.com/docs/en/desktop-quickstart">Get it here</a>.</li>
+    <li><strong>Four free tools.</strong> Prompt 1 installs them: <a href="https://github.com/heygen-com/hyperframes">HyperFrames</a> for motion graphics, <a href="https://ffmpeg.org">FFmpeg</a> for cuts, <a href="https://github.com/openai/whisper">Whisper</a> for captions, <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a> for reference videos.</li>
+    <li><strong>About 1 GB of disk space</strong> for Whisper.</li>
+  </ul>
+
+  <h2>Step 1: the folder</h2>
+  <ol class="steps">
+    <li><div><strong>Make a folder called Video Editor</strong><span>Put three more inside: raw, references and exports.</span></div></li>
+    <li><div><strong>Open the Claude app, then the Code tab</strong><span>Under the prompt box choose Local, then Open folder, and pick Video Editor.</span></div></li>
+    <li><div><strong>Choose how much Claude asks</strong><span>In Manual it asks before every edit and command. Start there.</span></div></li>
+  </ol>
+
+  <h2>Steps 2 to 4: the prompts</h2>
+  <section class="code" aria-labelledby="h-install">
+    <div class="code-top"><span class="num">Step 2 · prompt 1 of 3</span><button type="button" data-copy="p-install" data-label="Install the tools">Copy prompt</button></div>
+    <h3 id="h-install">Install the tools</h3>
+    <p>Claude checks what you already have and adds the rest.</p>
+    <pre id="p-install" tabindex="0">Set this folder up as my video editor. It already has raw, references and exports. Add one more folder called assets.
+
+Write a short CLAUDE.md with these rules: never change or delete anything in raw, always work on copies, put finished videos in exports, and show me a storyboard before you edit.
+
+Then check if I have Node.js 22.19 or newer, Python, FFmpeg, yt-dlp and Whisper (the openai-whisper package). Install only what's missing, from official sources, and ask me before each install. Put Python packages in a virtual environment inside this folder, and keep the Whisper model in this folder too. If the Whisper install fails, try again with pip's --no-cache-dir option.
+
+Add the HyperFrames skills to this project with: npx skills add heygen-com/hyperframes --agent claude-code --yes
+
+Test each tool for real, including a one-second HyperFrames render. Show me a table: tool, version, working or not. Save the commands that worked in CLAUDE.md.</pre>
+    <p class="use">On my PC Whisper took about 14 minutes to install. The rest took a minute or two.</p>
+  </section>
+  
+  <section class="code" aria-labelledby="h-style">
+    <div class="code-top"><span class="num">Step 3 · prompt 2 of 3</span><button type="button" data-copy="p-style" data-label="Learn your style">Copy prompt</button></div>
+    <h3 id="h-style">Learn your style</h3>
+    <p>Put three to five reels in <strong>references</strong> first. Start with your own.</p>
+    <pre id="p-style" tabindex="0">Study every video in references. Extract frames with FFmpeg and transcribe the voice with Whisper.
+
+Describe how these videos are made:
+- cuts: how often something new fills the screen, and the average shot length
+- captions: position, size, words per line, colors, how the words appear
+- fonts: the closest match you can find
+- motion graphics: what they show, how they enter and leave
+- voice: pace, and the pause between sentences
+
+Write it all to style.md. Next to each line, say if you measured it or you're guessing. Don't edit any video until I approve it.</pre>
+    <p class="use">Open style.md and fix what's wrong before you say yes. The font names are guesses.</p>
+  </section>
+  
+  <section class="code" aria-labelledby="h-edit">
+    <div class="code-top"><span class="num">Step 4 · prompt 3 of 3</span><button type="button" data-copy="p-edit" data-label="Edit the clip">Copy prompt</button></div>
+    <h3 id="h-edit">Edit the clip</h3>
+    <p>Drop your clip into <strong>raw</strong>, and your font, logo and screen recordings into <strong>assets</strong>. This is the last prompt, the one from the reel.</p>
+    <pre id="p-edit" tabindex="0">Edit the newest clip in raw, following style.md. The product name is spelled: [NAME].
+
+First show me a storyboard: every cut and why, the caption text, and what each motion graphic shows. Use the font, logo and screen recordings in assets. If you need something that isn't there, ask me. Don't invent product screens. Wait for my OK.
+
+Then:
+- cut the pauses, the false starts and the repeated takes. Check the silences as well as the transcript. When I say a line twice, keep the better take and tell me which one
+- level the volume between sentences
+- add captions word by word
+- build the motion graphics with HyperFrames
+- export a 1080x1920 MP4 to exports
+
+Look at the frames before you tell me it's done, the first one included.</pre>
+    <p class="use">My 30-second clip took about 25 minutes, with one failed render that Claude fixed alone.</p>
+  </section>
+
+  <h2>Two extras</h2>
+  <section class="code" aria-labelledby="h-fix">
+    <div class="code-top"><span class="num">After the first version</span><button type="button" data-copy="p-fix" data-label="Fix a cut">Copy prompt</button></div>
+    <h3 id="h-fix">Fix a cut</h3>
+    <p>Say it in plain words. The last line matters: your style.md gets better with every video.</p>
+    <pre id="p-fix" tabindex="0">The cut before "[FIRST WORDS OF THE SENTENCE]" is too tight: give it back half a second. Keep the old version and export a new one. Then add what you learned to style.md, so the next video starts from there.</pre>
+    
+  </section>
+  
+  <section class="code" aria-labelledby="h-save">
+    <div class="code-top"><span class="num">Optional</span><button type="button" data-copy="p-save" data-label="Save a reference">Copy prompt</button></div>
+    <h3 id="h-save">Save a reference</h3>
+    <p>For your own videos, or ones you have permission to download. Instagram's terms don't allow automated collection without its permission, so for your own reels the original file is the better choice.</p>
+    <pre id="p-save" tabindex="0">Save this video to references with yt-dlp: [LINK]. It's mine, or I have permission to use it.</pre>
+    
+  </section>
+
+  <h2>Tips &amp; limits</h2>
+  <ul class="limits">
+    <li><strong>Claude reads frames, not video.</strong> It pulls still images and a transcript, then works from those. It can't hear music or tell if a joke lands. Watch the result yourself.</li>
+    <li><strong>Give it real material.</strong> The first time I put nothing in assets, and it made up the product screens. With real recordings it used those.</li>
+    <li><strong>Check names.</strong> Whisper wrote “scroll house” instead of ScrollHaus. Spell the name in prompt 3.</li>
+    <li><strong>Read before you approve.</strong> During the install, the skills tool showed a third-party security scan that rated two HyperFrames skills, media-use and style-sampling, as critical risk. They come from HeyGen's official repo, but it's your computer: look at what Claude wants to run.</li>
+    <li><strong>Music is on you.</strong> Add a track you have the rights to, or pick one inside Instagram when you post.</li>
+    <li><strong>My own setup is close, not identical.</strong> I edit my reels with Claude Code and Remotion. I chose HyperFrames here because it's easier to start with.</li>
+  </ul>
+
+  <div class="follow">
+    <h2>Stuck on a step?</h2>
+    <p>Reply to my DM and tell me where. I post what I learn about design and AI every day.</p>
+    <a href="https://www.instagram.com/thenotorious.rgb/">Follow @thenotorious.rgb</a>
+  </div>
+</main>
+<footer>
+  <p>Made by The Notorious RGB. Prompts tested on 9 Dec 2026 on Windows 11. Prices can change: check <a href="https://claude.com/pricing">claude.com/pricing</a>.</p>
+  <p>The demo clip is my AI avatar, with pauses and a repeated line added on purpose. Not affiliated with Anthropic, HeyGen or OpenAI.</p>
+</footer>
+<div class="toast" role="status" aria-live="polite" hidden></div>
+<script>
+  const toast = document.querySelector('.toast'); let t;
+  const say = m => { toast.textContent = m; toast.hidden = false; clearTimeout(t); t = setTimeout(() => toast.hidden = true, 1600); };
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    const text = document.getElementById(b.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); }
+    catch { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+    say('Prompt copied');
+  }));
+</script>
+</body>
+</html>

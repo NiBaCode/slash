@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>3D without Blender: 6 GitHub projects · The Notorious RGB</title>
+<meta name="description" content="The 6 open-source GitHub projects from the UNDO reel: model, render, clean, rig and film in 3D with your AI agent, without opening Blender.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --void: #090A0C; --panel: #15161A; --line: #2B2C32; --bone: #EEE9DF; --silver: #A3A3A3; --yellow: #FFB000; }
+  * { box-sizing: border-box; }
+  html { background: var(--void); color-scheme: dark; }
+  body { margin: 0; color: var(--bone); background: var(--void); overflow-x: clip; font: 400 17px/1.55 "Space Grotesk", system-ui, sans-serif; }
+  main, footer { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+  main { padding-top: 40px; }
+  a { color: var(--yellow); }
+  .kicker { margin: 0 0 10px; color: var(--yellow); font-weight: 700; letter-spacing: .08em; font-size: 14px; text-transform: uppercase; }
+  h1 { margin: 0; font-size: clamp(40px, 11vw, 68px); line-height: 1; letter-spacing: -0.03em; }
+  h1 em { font-style: normal; color: var(--yellow); }
+  .lead { margin: 16px 0 0; color: var(--silver); font-size: 19px; max-width: 34em; }
+  h2 { margin: 64px 0 16px; font-size: 26px; letter-spacing: -0.01em; }
+  .tools { list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 14px; }
+  .tool { display: grid; grid-template-columns: 52px 1fr; gap: 16px; padding: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; }
+  .tool .n { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--yellow); color: var(--void); font-weight: 700; font-size: 26px; }
+  .tool h3 { margin: 0; font-size: clamp(26px, 7vw, 34px); line-height: 1.1; letter-spacing: -0.02em; }
+  .tool .what { margin: 6px 0 12px; }
+  .tool .meta { margin: 0 0 16px; color: var(--silver); font-size: 15px; }
+  .tool a.go { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 18px; border-radius: 999px; background: var(--yellow); color: var(--void); text-decoration: none; font-weight: 700; }
+  .tool a.go:focus-visible, .follow a:focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; }
+  .chain { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 0; padding: 0; list-style: none; color: var(--silver); font-size: 15px; }
+  .chain li { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; }
+  .chain li b { color: var(--bone); }
+  .limits { padding-left: 22px; } .limits li { margin: 0 0 12px; color: var(--silver); } .limits strong { color: var(--bone); }
+  .follow { margin: 64px 0 0; padding: 28px; border-radius: 22px; background: var(--yellow); color: var(--void); }
+  .follow h2 { margin: 0 0 8px; } .follow p { margin: 0 0 18px; }
+  .follow a { display: inline-flex; align-items: center; min-height: 44px; padding: 12px 22px; border-radius: 999px; background: var(--void); color: var(--bone); text-decoration: none; font-weight: 700; }
+  footer { margin-top: 48px; padding-top: 24px; padding-bottom: 40px; border-top: 1px solid var(--line); color: var(--silver); font-size: 15px; }
+  footer p { margin: 0 0 8px; }
+  @media (max-width: 420px) { .tool { grid-template-columns: 1fr; gap: 12px; } }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">From the reel · comment UNDO</p>
+  <h1>3D without Blender, <em>with these 6.</em></h1>
+  <p class="lead">Six open-source GitHub projects that let your AI agent model, render, clean, rig and film in 3D. Most of them run from the command line or as an MCP server, so Claude Code, Codex or Cursor can drive them for you.</p>
+  <ul class="chain" aria-label="How they fit together">
+    <li><b>Model</b> Sculta</li><li><b>Render</b> Jolteon</li><li><b>Clean</b> Hullyeah</li><li><b>Rig</b> BoneDry</li><li><b>Film</b> make-the-film</li><li><b>Characters</b> BlendRelay</li>
+  </ul>
+
+  <ol class="tools">
+    <li class="tool"><span class="n" aria-hidden="true">1</span><div>
+      <h3>Sculta</h3>
+      <p class="what">Describe an object, your agent models it. A 1.2 MB 3D modeling engine for AI agents, with a CLI and an MCP server.</p>
+      <p class="meta">27,000+ stars in under two weeks · GPL-3.0</p>
+      <a class="go" href="https://github.com/wrong-nebula/sculta">Open on GitHub</a></div></li>
+    <li class="tool"><span class="n" aria-hidden="true">2</span><div>
+      <h3>Jolteon</h3>
+      <p class="what">Renders the model without any 3D software open. A headless renderer that also runs in the browser (WASM).</p>
+      <p class="meta">MIT</p>
+      <a class="go" href="https://github.com/wrong-nebula/jolteon">Open on GitHub</a></div></li>
+    <li class="tool"><span class="n" aria-hidden="true">3</span><div>
+      <h3>Hullyeah</h3>
+      <p class="what">Cleans the mesh: fewer triangles, UVs, levels of detail and collision shapes, so the file is light enough for a website or a game.</p>
+      <p class="meta">Check the license in the repo before using it in client work</p>
+      <a class="go" href="https://github.com/wrong-nebula/hullyeah">Open on GitHub</a></div></li>
+    <li class="tool"><span class="n" aria-hidden="true">4</span><div>
+      <h3>BoneDry</h3>
+      <p class="what">Rigs and animates: skeleton, kinematics and procedural animation, driven by your agent.</p>
+      <p class="meta">MIT</p>
+      <a class="go" href="https://github.com/wrong-nebula/bonedry">Open on GitHub</a></div></li>
+    <li class="tool"><span class="n" aria-hidden="true">5</span><div>
+      <h3>make-the-film</h3>
+      <p class="what">An agent skill that makes a short film from a brief, picture and sound in sync.</p>
+      <p class="meta">Apache-2.0</p>
+      <a class="go" href="https://github.com/JamesDimachkie/make-the-film">Open on GitHub</a></div></li>
+    <li class="tool"><span class="n" aria-hidden="true">6</span><div>
+      <h3>BlendRelay</h3>
+      <p class="what">Still need Blender for characters? A Blender add-on and MCP server that lets Claude Code, Codex and other agents drive Blender for you.</p>
+      <p class="meta">MIT</p>
+      <a class="go" href="https://github.com/shefq/blendrelay-mcp">Open on GitHub</a></div></li>
+  </ol>
+
+  <h2>Before you start</h2>
+  <ul class="limits">
+    <li><strong>They're young.</strong> Most of these repos are a few weeks old. Expect rough edges and read each README for the install.</li>
+    <li><strong>Licenses differ.</strong> Sculta is GPL-3.0, others are MIT or Apache-2.0. If it's for a client, check before you ship.</li>
+    <li><strong>Look at what your agent runs.</strong> Let it install from the official repo, and read the commands before you say yes.</li>
+  </ul>
+
+  <div class="follow">
+    <h2>Want more tools like these?</h2>
+    <p>I post design, motion and AI tools every day.</p>
+    <a href="https://www.instagram.com/thenotorious.rgb/">Follow @thenotorious.rgb</a>
+  </div>
+</main>
+<footer>
+  <p>Made by The Notorious RGB. Links and stars checked on 15 Dec 2026. Descriptions come from each project's GitHub page.</p>
+  <p>Not affiliated with any of these projects or with the Blender Foundation.</p>
+</footer>
+</body>
+</html>

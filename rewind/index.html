@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The subway that builds itself, then rewinds · The Notorious RGB</title>
+<meta name="description" content="The brief we gave Claude to build a subway scene in Blender that rewinds into a loop, the eight things we had to fix, and what you need to try it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --void: #090A0C; --panel: #15161A; --line: #2B2C32; --bone: #EEE9DF; --silver: #A3A3A3; --yellow: #FFB000; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { background: var(--void); color-scheme: dark; }
+  body { margin: 0; color: var(--bone); background: var(--void); overflow-x: clip; font: 400 17px/1.55 "Space Grotesk", system-ui, sans-serif; }
+  main, footer { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+  main { padding-top: 40px; }
+  a { color: var(--yellow); }
+  .kicker { margin: 0 0 10px; color: var(--yellow); font-weight: 700; letter-spacing: .08em; font-size: 14px; text-transform: uppercase; }
+  h1 { margin: 0; font-size: clamp(40px, 11vw, 68px); line-height: 1; letter-spacing: -0.03em; }
+  h1 em { font-style: normal; color: var(--yellow); }
+  .lead { margin: 16px 0 0; color: var(--silver); font-size: 19px; max-width: 34em; }
+  h2 { margin: 64px 0 16px; font-size: 26px; letter-spacing: -0.01em; }
+  .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; counter-reset: s; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; padding: 18px; background: var(--panel); border-radius: 18px; }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--yellow); color: var(--void); font-weight: 700; }
+  .steps strong { display: block; }
+  .steps span { color: var(--silver); }
+  button { font: 700 16px "Space Grotesk", sans-serif; color: var(--void); background: var(--yellow); border: 0; border-radius: 999px; padding: 12px 20px; min-height: 44px; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--bone); border: 1px solid var(--line); font-weight: 500; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }
+  .block-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 24px 0 12px; }
+  .block-head p { margin: 0; color: var(--silver); font-size: 16px; }
+  pre { margin: 0; padding: 20px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); white-space: pre-wrap; word-break: break-word; font: 400 16px/1.6 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--bone); max-height: 420px; overflow-y: auto; }
+
+  .code { margin: 0 0 56px; }
+  .code-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .code-top .num { color: var(--silver); font-size: 16px; font-weight: 500; }
+  .code h3 { margin: 4px 0 0; font-size: clamp(34px, 9vw, 48px); line-height: 1.05; letter-spacing: -0.02em; color: var(--yellow); font-weight: 700; }
+  .code h3 small { color: var(--silver); font-size: .5em; font-weight: 500; letter-spacing: 0; }
+  .code p { margin: 10px 0 16px; }
+  .code .use { color: var(--silver); font-size: 16px; margin-top: -8px; }
+
+  /* before / after */
+  .ba { position: relative; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: var(--panel); user-select: none; touch-action: pan-y; }
+  .ba img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ba .after { clip-path: inset(0 0 0 var(--p, 50%)); }
+  .ba .bar { position: absolute; top: 0; bottom: 0; left: var(--p, 50%); width: 2px; margin-left: -1px; background: var(--yellow); pointer-events: none; }
+  .ba .bar::after { content: "⟷"; position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--yellow); color: var(--void); font-size: 20px; font-weight: 700; }
+  .ba .tag { position: absolute; top: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(9,10,12,.75); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .ba .tag.b { left: 12px; } .ba .tag.a { right: 12px; color: var(--yellow); }
+  .ba input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+
+  .solo { aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: #000; } .solo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .follow p a { display: inline; min-height: 0; padding: 0; background: none; color: var(--void); text-decoration: underline; font-weight: 700; }
+  .limits { padding-left: 22px; } .limits li { margin: 0 0 12px; color: var(--silver); } .limits strong { color: var(--bone); }
+  .follow { margin: 64px 0 0; padding: 28px; border-radius: 22px; background: var(--yellow); color: var(--void); }
+  .follow h2 { margin: 0 0 8px; } .follow p { margin: 0 0 18px; }
+  .follow a { display: inline-flex; align-items: center; min-height: 44px; padding: 12px 22px; border-radius: 999px; background: var(--void); color: var(--bone); text-decoration: none; font-weight: 700; }
+  footer { margin-top: 48px; padding-top: 24px; padding-bottom: 40px; border-top: 1px solid var(--line); color: var(--silver); font-size: 15px; }
+  footer p { margin: 0 0 8px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; padding: 12px 18px; border-radius: 999px; background: var(--bone); color: var(--void); font-weight: 700; }
+  @media (prefers-reduced-motion: no-preference) { .toast { animation: up .25s ease-out; } @keyframes up { from { translate: -50% 12px; opacity: 0; } } }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 24px 0 0; } .pair figure { margin: 0; } .pair video { width: 100%; display: block; border-radius: 18px; background: var(--panel); aspect-ratio: 9 / 16; } .pair figcaption { margin-top: 8px; color: var(--silver); font-size: 16px; }
+  pre:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; } .code .use { margin-top: 12px; } .code h3 { color: var(--bone); font-size: clamp(30px, 8vw, 42px); } .need { padding-left: 22px; } .need li { margin: 0 0 10px; }
+</style>
+<style>
+  .reel { display: block; width: min(100%, 360px); margin: 28px auto 0; aspect-ratio: 9 / 16; border-radius: 18px; background: var(--panel); }
+  .honest { margin: 28px 0 0; padding: 20px; border-radius: 18px; border: 1px solid var(--line); }
+  .honest p { margin: 0 0 10px; } .honest p:last-child { margin: 0; color: var(--silver); }
+  .ba { aspect-ratio: 9 / 16; max-width: 420px; margin: 0 auto; }
+  .fixes { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .fixes li { padding: 18px; background: var(--panel); border-radius: 18px; }
+  .fixes strong { display: block; margin-bottom: 4px; } .fixes span { color: var(--silver); }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">From the reel · the brief and the fixes</p>
+  <h1>The subway that <em>builds itself</em>, then rewinds.</h1>
+  <p class="lead">Coloured boxes, grey clay, real materials, the graffiti, the lights, one camera move, then it all rewinds to the boxes. Nine seconds that loop, all of it rendered in Blender from scripts Claude wrote. Here is what we gave Claude, and what went wrong on the way.</p>
+  <video class="reel" src="media/reel.mp4" controls muted loop playsinline poster="media/before.jpg" preload="metadata" aria-label="The subway scene building itself, then rewinding back to the boxes"></video>
+
+  <div class="honest">
+    <p><strong>The honest part first.</strong> Claude did not model the station or the train. They are a free model, <a href="https://sketchfab.com/3d-models/free-subway-station-r46-subway-ae5aadde1c6f48a19b32b309417a669b">FREE // Subway Station &amp; R46 Subway</a> by <a href="https://sketchfab.com/Xlay3D">Alex Murias - Unikosplay</a>, CC BY 4.0. The spray cans are <a href="https://polyhaven.com/a/spray_paint_bottles">Spray Paint Bottles</a> by James Ray Cock from Poly Haven (CC0). The NOTORIOUS piece was drawn by ChatGPT as a flat image.</p>
+    <p>Claude wrote the scripts for everything else: the boxes, the clay pass, the scan line, putting the graffiti on the train, the falling cans, the blackout, the tubes coming on one by one, the camera push and the rewind back to the boxes. No AI video: every frame is a 3D render.</p>
+  </div>
+
+  <h2>Before and after</h2>
+  <div class="ba" style="--p:50%">
+    <img src="media/before.jpg" alt="Step 1: the station as flat coloured boxes" width="720" height="1280">
+    <img class="after" src="media/after.jpg" alt="The finished station with the graffiti on the train" width="720" height="1280">
+    <div class="bar"></div><span class="tag b">Boxes</span><span class="tag a">Final</span>
+    <input type="range" min="0" max="100" value="50" aria-label="Drag to compare boxes and final">
+  </div>
+
+  <h2>What you need</h2>
+  <ul class="need">
+    <li><strong>Claude Code</strong>, or another Claude that can run commands on your computer. Claude Code isn't in the free plan.</li>
+    <li><strong><a href="https://www.blender.org/download/">Blender</a></strong>, free. We used Blender 3.6 with Cycles on a laptop RTX 4050.</li>
+    <li><strong>A scene in glTF or GLB.</strong> <a href="https://sketchfab.com/search?features=downloadable&amp;type=models">Sketchfab</a> and <a href="https://polyhaven.com/models">Poly Haven</a> have free ones. Read the licence and credit the author when it asks.</li>
+    <li><strong>An image for the graffiti</strong> on a plain background. We asked ChatGPT for one on green, and Claude removed the green.</li>
+    <li><strong>Time.</strong> Each frame is a real render. A rough preview takes about 2 seconds a frame on our laptop. The final render, at 720 px, took 73 minutes for all 240 frames. The rewind reuses them: no extra render.</li>
+  </ul>
+
+  <h2>The brief</h2>
+  <section class="code" aria-labelledby="h-brief">
+    <div class="code-top"><span class="num">One message, swap the two paths</span><button type="button" data-copy="p-brief">Copy prompt</button></div>
+    <h3 id="h-brief">Build the scene, step by step</h3>
+    <p>We didn't send one perfect prompt: we worked in a few messages. This is what those messages add up to, so you can send it in one go and correct from there.</p>
+    <pre id="p-brief" tabindex="0">Import &lt;path to your model&gt;.glb into Blender and save it as a .blend.
+Then write a Blender Python script that renders, from one fixed camera, a 9 second vertical video (1080x1920, 30 fps) of the scene building itself:
+1 boxes: every main object as a flat coloured box, in daylight, dropping or sliding into place one after the other, with a small bounce;
+2 shapes: the real model, all one grey clay material;
+3 materials: the real materials, under flat light;
+4 graffiti: paint &lt;path to image&gt;.png onto the side of the train, projected in world space so it follows the doors and keeps the dirt underneath, revealed left to right with a ragged edge; spray cans on the floor;
+5 light: everything goes dark, then the ceiling tubes switch on one by one;
+6 camera: a slow push toward the train over the last two seconds;
+7 rewind: after a short hold on the last frame, play the whole build backwards in one second, slow at both ends, landing exactly on the first frame so the video loops. Reuse the rendered frames and blend the skipped ones into a trail; render nothing new.
+Between steps 1-2 and 2-3, sweep a thin yellow scan line from near to far.
+Render each state as its own image layer and blend them with a mask, so a step change never needs a second camera. Before rendering everything, show me a few test frames at low resolution.</pre>
+    <p class="use">Ask for test frames first, at low resolution. Fixing a still is cheap, fixing 240 frames is not.</p>
+  </section>
+
+  <h2>What we had to fix</h2>
+  <ol class="fixes">
+    <li><strong>Start from a model.</strong><span>Claude first drew the station from scratch. It looked fake. We stopped it and downloaded a ready one.</span></li>
+    <li><strong>Floating signs.</strong><span>A column hid the train. Claude removed it, but its signs stayed in the air, mirrored: they were separate stickers on top of the model.</span></li>
+    <li><strong>A squashed graffiti.</strong><span>Seen at an angle, the side of the train shortens it. It's stretched 28% along the train to look right.</span></li>
+    <li><strong>Boxes the wrong size.</strong><span>The bench and the security camera were too big. Boxes should match each real object, or step 2 looks like another scene.</span></li>
+    <li><strong>23 hours for one reel.</strong><span>Full HD took about 115 seconds a frame. We render at 720 px with fewer samples and a faster denoiser, about 12 seconds a still frame (closer to 20 in the animation), then scale up. Small labels get a little softer.</span></li>
+    <li><strong>A grainy scan line.</strong><span>Its mask was saved in 8 bit with dithering. 16 bit without dithering fixed it.</span></li>
+    <li><strong>The camera lost the word.</strong><span>The first push went straight ahead: the cans left the frame and the word got cut. Now the camera turns a little toward the graffiti as it moves in, so the cans and the whole word stay in the last frame.</span></li>
+    <li><strong>A flash that hurts.</strong><span>The last tube flashed three times in a fifth of a second. Now it flickers once.</span></li>
+  </ol>
+
+  <h2>Still not right</h2>
+  <ul class="limits">
+    <li><strong>The boxes are simpler than the station.</strong> No stairs, no ads.</li>
+    <li><strong>Not only the tubes.</strong> The light on the train comes from hidden panels that switch on with the tubes.</li>
+    <li><strong>The rewind skips frames.</strong> It runs eight times faster than the build, so steps flash by as a blur. That's the point, but you can't pause on them.</li>
+    <li><strong>Tested on one scene.</strong> The brief is what our messages add up to. Send it with your own model and expect a round of corrections.</li>
+  </ul>
+
+  <div class="follow">
+    <h2>Stuck on a step?</h2>
+    <p>Reply to my DM and tell me where. I post what I learn about design and AI every day.</p>
+    <a href="https://www.instagram.com/thenotorious.rgb/">Follow @thenotorious.rgb</a>
+  </div>
+</main>
+<footer>
+  <p>Made by The Notorious RGB, December 2026, on Windows 11.</p>
+  <p>This work is based on "FREE // Subway Station &amp; R46 Subway" (<a href="https://sketchfab.com/3d-models/free-subway-station-r46-subway-ae5aadde1c6f48a19b32b309417a669b">Sketchfab</a>) by Alex Murias - Unikosplay (<a href="https://sketchfab.com/Xlay3D">sketchfab.com/Xlay3D</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: one column and its signs removed, graffiti, cans and lights added. Not affiliated with Anthropic, Blender or OpenAI.</p>
+</footer>
+<div class="toast" role="status" aria-live="polite" hidden></div>
+<script>
+  const toast = document.querySelector('.toast'); let t;
+  const say = m => { toast.textContent = m; toast.hidden = false; clearTimeout(t); t = setTimeout(() => toast.hidden = true, 1600); };
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    const text = document.getElementById(b.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); }
+    catch { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+    say('Prompt copied');
+  }));
+  document.querySelectorAll('.ba input').forEach(i => i.addEventListener('input', () => i.parentElement.style.setProperty('--p', i.value + '%')));
+</script>
+</body>
+</html>

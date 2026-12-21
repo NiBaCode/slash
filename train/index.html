@@ -74,18 +74,47 @@
   .fixes li { padding: 18px; background: var(--panel); border-radius: 18px; }
   .fixes strong { display: block; margin-bottom: 4px; } .fixes span { color: var(--silver); }
 </style>
+<style>
+  .six-intro { margin: 0 0 16px; color: var(--silver); }
+  .six { list-style: none; margin: 0 -20px; padding: 4px 20px 16px; display: grid; grid-auto-flow: column; grid-auto-columns: min(64%, 230px); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 20px; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .six li { scroll-snap-align: start; display: flex; flex-direction: column; background: var(--panel); border-radius: 18px; overflow: hidden; }
+  .six .pic { position: relative; aspect-ratio: 9 / 16; background: #000; }
+  .six img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .six .n { position: absolute; top: 10px; left: 10px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--yellow); color: var(--void); font-weight: 700; }
+  .six .t { position: absolute; top: 14px; right: 10px; padding: 2px 8px; border-radius: 999px; background: rgba(9,10,12,.75); font-size: 13px; font-weight: 500; }
+  .six .txt { padding: 14px 16px 18px; }
+  .six strong { display: block; font-size: 18px; margin-bottom: 4px; }
+  .six span.d { color: var(--silver); font-size: 15px; line-height: 1.45; }
+  .six li.bonus { background: transparent; border: 2px solid var(--yellow); }
+  .six li.bonus .n { width: auto; padding: 0 12px; border-radius: 999px; }
+  .six-hint { margin: 4px 0 0; color: var(--silver); font-size: 14px; }
+  .six:focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; }
+</style>
 </head>
 <body>
 <main>
   <p class="kicker">From the reel · the brief and the fixes</p>
   <h1>The subway that <em>builds itself</em>, then leaves.</h1>
   <p class="lead">Coloured boxes, grey clay, real materials, the graffiti, the lights, one camera move, then the train leaves with the piece. Nine seconds, all of it rendered in Blender from scripts Claude wrote. Here is what we gave Claude, and what went wrong on the way.</p>
-  <video class="reel" src="media/reel.mp4" controls muted loop playsinline poster="media/before.jpg" preload="metadata" aria-label="The subway scene building itself, then the train leaving with the graffiti"></video>
+  <video class="reel" src="media/reel.mp4" controls loop playsinline poster="media/before.jpg" preload="metadata" aria-label="The subway scene building itself, then the train leaving with the graffiti"></video>
 
   <div class="honest">
     <p><strong>The honest part first.</strong> Claude did not model the station or the train. They are a free model, <a href="https://sketchfab.com/3d-models/free-subway-station-r46-subway-ae5aadde1c6f48a19b32b309417a669b">FREE // Subway Station &amp; R46 Subway</a> by <a href="https://sketchfab.com/Xlay3D">Alex Murias - Unikosplay</a>, CC BY 4.0. The spray cans are <a href="https://polyhaven.com/a/spray_paint_bottles">Spray Paint Bottles</a> by James Ray Cock from Poly Haven (CC0). The NOTORIOUS piece was drawn by ChatGPT as a flat image.</p>
     <p>Claude wrote the scripts for everything else: the boxes, the clay pass, the scan line, putting the graffiti on the train, the falling cans, the blackout, the tubes coming on one by one, the camera push and the train pulling out with the piece. No AI video: every frame is a 3D render.</p>
   </div>
+
+  <h2>The 6 steps</h2>
+  <p class="six-intro">The same steps you saw in the reel. Every picture is a real frame from the render.</p>
+  <ol class="six" tabindex="0" aria-label="The steps, scroll sideways">
+    <li><div class="pic"><img src="media/step1.jpg" alt="Step 1: The station as flat coloured boxes" width="480" height="854" loading="lazy"><span class="n">1</span><span class="t">1.8 s</span></div><div class="txt"><strong>Boxes</strong><span class="d">Every object becomes a flat coloured box that drops into place.</span></div></li>
+    <li><div class="pic"><img src="media/step2.jpg" alt="Step 2: The station in grey clay" width="480" height="854" loading="lazy"><span class="n">2</span><span class="t">3.2 s</span></div><div class="txt"><strong>Clay</strong><span class="d">The real model in one grey material, so you check the shapes first.</span></div></li>
+    <li><div class="pic"><img src="media/step3.jpg" alt="Step 3: The station with real materials, no graffiti yet" width="480" height="854" loading="lazy"><span class="n">3</span><span class="t">4.0 s</span></div><div class="txt"><strong>Materials</strong><span class="d">Real materials under flat light. The scan line swaps them in.</span></div></li>
+    <li><div class="pic"><img src="media/step4.jpg" alt="Step 4: The NOTORIOUS graffiti on the train" width="480" height="854" loading="lazy"><span class="n">4</span><span class="t">5.3 s</span></div><div class="txt"><strong>Graffiti</strong><span class="d">Your image projected on the train, revealed left to right.</span></div></li>
+    <li><div class="pic"><img src="media/step5.jpg" alt="Step 5: The station after the blackout with the tubes on" width="480" height="854" loading="lazy"><span class="n">5</span><span class="t">6.9 s</span></div><div class="txt"><strong>Light</strong><span class="d">Blackout, then the tubes switch on one by one.</span></div></li>
+    <li><div class="pic"><img src="media/step6.jpg" alt="Step 6: The final camera position, closer to the graffiti" width="480" height="854" loading="lazy"><span class="n">6</span><span class="t">8.0 s</span></div><div class="txt"><strong>Camera</strong><span class="d">A slow push toward the piece. Not frontal, just closer.</span></div></li>
+    <li class="bonus"><div class="pic"><img src="media/step7.jpg" alt="Step 7: The train pulling out of the station with the graffiti, motion blurred" width="480" height="854" loading="lazy"><span class="n">7 · bonus</span><span class="t">8.5 s</span></div><div class="txt"><strong>Exit</strong><span class="d">The train pulls out and takes the graffiti with it.</span></div></li>
+  </ol>
+  <p class="six-hint" aria-hidden="true">Swipe for the next step →</p>
 
   <h2>Before and after</h2>
   <div class="ba" style="--p:50%">

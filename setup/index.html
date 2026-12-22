@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Storybook + Chromatic setup · The Notorious RGB</title>
+<meta name="description" content="Install Storybook, add Chromatic, connect your AI: the three steps from the reel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --void: #090A0C; --panel: #15161A; --line: #2B2C32; --bone: #EEE9DF; --silver: #A3A3A3; --yellow: #FFB000; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { background: var(--void); color-scheme: dark; }
+  body { margin: 0; color: var(--bone); background: var(--void); overflow-x: clip; font: 400 17px/1.55 "Space Grotesk", system-ui, sans-serif; }
+  main, footer { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+  main { padding-top: 40px; }
+  a { color: var(--yellow); }
+  .kicker { margin: 0 0 10px; color: var(--yellow); font-weight: 700; letter-spacing: .08em; font-size: 14px; text-transform: uppercase; }
+  h1 { margin: 0; font-size: clamp(40px, 11vw, 68px); line-height: 1; letter-spacing: -0.03em; }
+  h1 em { font-style: normal; color: var(--yellow); }
+  .lead { margin: 16px 0 0; color: var(--silver); font-size: 19px; max-width: 34em; }
+  h2 { margin: 64px 0 16px; font-size: 26px; letter-spacing: -0.01em; }
+  .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; counter-reset: s; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; padding: 18px; background: var(--panel); border-radius: 18px; }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--yellow); color: var(--void); font-weight: 700; }
+  .steps strong { display: block; }
+  .steps span { color: var(--silver); }
+  button { font: 700 16px "Space Grotesk", sans-serif; color: var(--void); background: var(--yellow); border: 0; border-radius: 999px; padding: 12px 20px; min-height: 44px; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--bone); border: 1px solid var(--line); font-weight: 500; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }
+  .block-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 24px 0 12px; }
+  .block-head p { margin: 0; color: var(--silver); font-size: 16px; }
+  pre { margin: 0; padding: 20px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); white-space: pre-wrap; word-break: break-word; font: 400 16px/1.6 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--bone); max-height: 420px; overflow-y: auto; }
+
+  .code { margin: 0 0 56px; }
+  .code-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .code-top .num { color: var(--silver); font-size: 16px; font-weight: 500; }
+  .code h3 { margin: 4px 0 0; font-size: clamp(34px, 9vw, 48px); line-height: 1.05; letter-spacing: -0.02em; color: var(--yellow); font-weight: 700; }
+  .code h3 small { color: var(--silver); font-size: .5em; font-weight: 500; letter-spacing: 0; }
+  .code p { margin: 10px 0 16px; }
+  .code .use { color: var(--silver); font-size: 16px; margin-top: -8px; }
+
+  /* before / after */
+  .ba { position: relative; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: var(--panel); user-select: none; touch-action: pan-y; }
+  .ba img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ba .after { clip-path: inset(0 0 0 var(--p, 50%)); }
+  .ba .bar { position: absolute; top: 0; bottom: 0; left: var(--p, 50%); width: 2px; margin-left: -1px; background: var(--yellow); pointer-events: none; }
+  .ba .bar::after { content: "⟷"; position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--yellow); color: var(--void); font-size: 20px; font-weight: 700; }
+  .ba .tag { position: absolute; top: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(9,10,12,.75); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .ba .tag.b { left: 12px; } .ba .tag.a { right: 12px; color: var(--yellow); }
+  .ba input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+
+  .solo { aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: #000; } .solo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .follow p a { display: inline; min-height: 0; padding: 0; background: none; color: var(--void); text-decoration: underline; font-weight: 700; }
+  .limits { padding-left: 22px; } .limits li { margin: 0 0 12px; color: var(--silver); } .limits strong { color: var(--bone); }
+  .follow { margin: 64px 0 0; padding: 28px; border-radius: 22px; background: var(--yellow); color: var(--void); }
+  .follow h2 { margin: 0 0 8px; } .follow p { margin: 0 0 18px; }
+  .follow a { display: inline-flex; align-items: center; min-height: 44px; padding: 12px 22px; border-radius: 999px; background: var(--void); color: var(--bone); text-decoration: none; font-weight: 700; }
+  footer { margin-top: 48px; padding-top: 24px; padding-bottom: 40px; border-top: 1px solid var(--line); color: var(--silver); font-size: 15px; }
+  footer p { margin: 0 0 8px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; padding: 12px 18px; border-radius: 999px; background: var(--bone); color: var(--void); font-weight: 700; }
+  @media (prefers-reduced-motion: no-preference) { .toast { animation: up .25s ease-out; } @keyframes up { from { translate: -50% 12px; opacity: 0; } } }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 24px 0 0; } .pair figure { margin: 0; } .pair video { width: 100%; display: block; border-radius: 18px; background: var(--panel); aspect-ratio: 9 / 16; } .pair figcaption { margin-top: 8px; color: var(--silver); font-size: 16px; }
+  pre:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; } .code .use { margin-top: 12px; } .code h3 { color: var(--bone); font-size: clamp(30px, 8vw, 42px); } .need { padding-left: 22px; } .need li { margin: 0 0 10px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">From the reel · Comment SETUP</p>
+  <h1>Your AI breaks the UI. <em>Now you see it.</em></h1>
+  <p class="lead">Storybook puts every version of a component on one page. Chromatic takes a picture of each one and shows what changed. Connect both to your AI and it can read the changes too. Three steps, free to start.</p>
+
+  <h2>What you need</h2>
+  <ul class="need">
+    <li><strong>A project with components</strong> in React, Vue, Angular, Svelte or similar.</li>
+    <li><strong>Node.js 22.12 or later.</strong> <a href="https://nodejs.org">Get it here</a>.</li>
+    <li><strong>An AI coding agent:</strong> Claude Code, Cursor or Codex.</li>
+    <li><strong>Never used a terminal?</strong> Paste the command in your agent and write “run this for me” above it. Read what it wants to run before you say yes.</li>
+  </ul>
+
+  <h2>The three steps</h2>
+  <section class="code" aria-labelledby="h0">
+    <div class="code-top"><span class="num">1 of 3</span><a href="https://storybook.js.org/docs/get-started/install">storybook.js.org</a></div>
+    <h3 id="h0">Install Storybook</h3>
+    <p>Free and open source. Run it in your project's root folder, then open it.</p>
+    <div class="block-head"><p>In your terminal</p><button type="button" data-copy="i0" aria-label="Copy the install command for Storybook">Copy</button></div>
+    <pre id="i0" tabindex="0">npm create storybook@latest
+npm run storybook</pre>
+    <div class="block-head"><p>Then ask your AI</p><button type="button" data-copy="u0" aria-label="Copy the first prompt for Storybook">Copy</button></div>
+    <pre id="u0" tabindex="0">Write Storybook stories for my ProfileCard component: Light, Dark, Mobile and Error.</pre>
+    <p class="use">Each story is one version of the component. Write one for every state you don't want to break.</p>
+  </section>
+
+  <section class="code" aria-labelledby="h1">
+    <div class="code-top"><span class="num">2 of 3</span><a href="https://www.chromatic.com/docs/cli">chromatic.com</a></div>
+    <h3 id="h1">Add Chromatic</h3>
+    <p>Sign up at chromatic.com and create a project. Copy your project token (keep it private), then publish your Storybook.</p>
+    <div class="block-head"><p>In your terminal</p><button type="button" data-copy="i1" aria-label="Copy the publish command for Chromatic">Copy</button></div>
+    <pre id="i1" tabindex="0">npx chromatic --project-token &lt;your-project-token&gt;</pre>
+    <p class="use">The first build is your starting point. Run the same command after every change: Chromatic shows the stories that look different, you accept the changes you wanted and deny the rest. The free plan includes 5,000 snapshots a month, Chrome only.</p>
+  </section>
+
+  <section class="code" aria-labelledby="h2">
+    <div class="code-top"><span class="num">3 of 3</span><a href="https://www.chromatic.com/docs/agents">chromatic.com/docs/agents</a></div>
+    <h3 id="h2">Connect your AI</h3>
+    <p>Chromatic's MCP lets your agent read the builds and see what changed. It's in beta.</p>
+    <div class="block-head"><p>In your terminal, for Claude Code</p><button type="button" data-copy="i2" aria-label="Copy the install commands for the Chromatic plugin">Copy</button></div>
+    <pre id="i2" tabindex="0">claude plugin marketplace add chromaui/chromatic-plugins
+claude plugin install chromatic@chromatic</pre>
+    <p class="use">Start a new session, type /mcp, choose chromatic and approve in the browser. The tools need your project ID (not the token) in chromatic.config.json, from the project's Manage page. Cursor and other agents: add the remote server https://mcp.chromatic.com/mcp and log in.</p>
+    <div class="block-head"><p>Optional: Storybook MCP, with Storybook running</p><button type="button" data-copy="i3" aria-label="Copy the install commands for Storybook MCP">Copy</button></div>
+    <pre id="i3" tabindex="0">npx storybook add @storybook/addon-mcp
+npx mcp-add --type http --url "http://localhost:6006/mcp" --scope project</pre>
+    <p class="use">It lets your agent read your components and stories.</p>
+    <div class="block-head"><p>Then ask your AI</p><button type="button" data-copy="u2" aria-label="Copy the first prompt for the connected agent">Copy</button></div>
+    <pre id="u2" tabindex="0">Make the button on ProfileCard bigger. Then run a Chromatic build. If a story changed that I didn't ask for, show me what changed and fix it.</pre>
+  </section>
+
+  <h2>Good to know</h2>
+  <ul class="limits">
+    <li><strong>They find what broke, they don't stop it.</strong> You still look at the changes and decide.</li>
+    <li><strong>Only what has a story gets checked.</strong> No story for the error state, no picture of it.</li>
+    <li><strong>The fix is your agent's.</strong> Check it like any other change.</li>
+  </ul>
+
+  <div class="follow">
+    <h2>Stuck on a step?</h2>
+    <p>Reply to my DM and tell me where. I post what I learn about design and AI every day.</p>
+    <a href="https://www.instagram.com/thenotorious.rgb/">Follow @thenotorious.rgb</a>
+  </div>
+</main>
+<footer>
+  <p>Made by The Notorious RGB. Commands copied from the official pages on 21 Dec 2026. They can change: if one fails, check the link.</p>
+  <p>Not affiliated with Chromatic or Storybook.</p>
+</footer>
+<div class="toast" role="status" aria-live="polite" hidden></div>
+<script>
+  const toast = document.querySelector('.toast'); let t;
+  const say = m => { toast.textContent = m; toast.hidden = false; clearTimeout(t); t = setTimeout(() => toast.hidden = true, 1600); };
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    const text = document.getElementById(b.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); }
+    catch { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+    say('Copied');
+  }));
+</script>
+</body>
+</html>

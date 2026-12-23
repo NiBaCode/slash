@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The subway that builds itself, and the writer who steps off · The Notorious RGB</title>
+<meta name="description" content="The brief I gave Claude to build a subway scene in Blender with a character stepping off the train, what I had to fix, and what you need to try it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --void: #090A0C; --panel: #15161A; --line: #2B2C32; --bone: #EEE9DF; --silver: #A3A3A3; --yellow: #FFB000; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { background: var(--void); color-scheme: dark; }
+  body { margin: 0; color: var(--bone); background: var(--void); overflow-x: clip; font: 400 17px/1.55 "Space Grotesk", system-ui, sans-serif; }
+  main, footer { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+  main { padding-top: 40px; }
+  a { color: var(--yellow); }
+  .kicker { margin: 0 0 10px; color: var(--yellow); font-weight: 700; letter-spacing: .08em; font-size: 14px; text-transform: uppercase; }
+  h1 { margin: 0; font-size: clamp(40px, 11vw, 68px); line-height: 1; letter-spacing: -0.03em; }
+  h1 em { font-style: normal; color: var(--yellow); }
+  .lead { margin: 16px 0 0; color: var(--silver); font-size: 19px; max-width: 34em; }
+  h2 { margin: 64px 0 16px; font-size: 26px; letter-spacing: -0.01em; }
+  .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; counter-reset: s; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; padding: 18px; background: var(--panel); border-radius: 18px; }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--yellow); color: var(--void); font-weight: 700; }
+  .steps strong { display: block; }
+  .steps span { color: var(--silver); }
+  button { font: 700 16px "Space Grotesk", sans-serif; color: var(--void); background: var(--yellow); border: 0; border-radius: 999px; padding: 12px 20px; min-height: 44px; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--bone); border: 1px solid var(--line); font-weight: 500; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }
+  .block-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 24px 0 12px; }
+  .block-head p { margin: 0; color: var(--silver); font-size: 16px; }
+  pre { margin: 0; padding: 20px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); white-space: pre-wrap; word-break: break-word; font: 400 16px/1.6 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--bone); max-height: 420px; overflow-y: auto; }
+
+  .code { margin: 0 0 56px; }
+  .code-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .code-top .num { color: var(--silver); font-size: 16px; font-weight: 500; }
+  .code h3 { margin: 4px 0 0; font-size: clamp(34px, 9vw, 48px); line-height: 1.05; letter-spacing: -0.02em; color: var(--yellow); font-weight: 700; }
+  .code h3 small { color: var(--silver); font-size: .5em; font-weight: 500; letter-spacing: 0; }
+  .code p { margin: 10px 0 16px; }
+  .code .use { color: var(--silver); font-size: 16px; margin-top: -8px; }
+
+  /* before / after */
+  .ba { position: relative; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: var(--panel); user-select: none; touch-action: pan-y; }
+  .ba img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ba .after { clip-path: inset(0 0 0 var(--p, 50%)); }
+  .ba .bar { position: absolute; top: 0; bottom: 0; left: var(--p, 50%); width: 2px; margin-left: -1px; background: var(--yellow); pointer-events: none; }
+  .ba .bar::after { content: "⟷"; position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--yellow); color: var(--void); font-size: 20px; font-weight: 700; }
+  .ba .tag { position: absolute; top: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(9,10,12,.75); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .ba .tag.b { left: 12px; } .ba .tag.a { right: 12px; color: var(--yellow); }
+  .ba input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+
+  .solo { aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; background: #000; } .solo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .follow p a { display: inline; min-height: 0; padding: 0; background: none; color: var(--void); text-decoration: underline; font-weight: 700; }
+  .limits { padding-left: 22px; } .limits li { margin: 0 0 12px; color: var(--silver); } .limits strong { color: var(--bone); }
+  .follow { margin: 64px 0 0; padding: 28px; border-radius: 22px; background: var(--yellow); color: var(--void); }
+  .follow h2 { margin: 0 0 8px; } .follow p { margin: 0 0 18px; }
+  .follow a { display: inline-flex; align-items: center; min-height: 44px; padding: 12px 22px; border-radius: 999px; background: var(--void); color: var(--bone); text-decoration: none; font-weight: 700; }
+  footer { margin-top: 48px; padding-top: 24px; padding-bottom: 40px; border-top: 1px solid var(--line); color: var(--silver); font-size: 15px; }
+  footer p { margin: 0 0 8px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; padding: 12px 18px; border-radius: 999px; background: var(--bone); color: var(--void); font-weight: 700; }
+  @media (prefers-reduced-motion: no-preference) { .toast { animation: up .25s ease-out; } @keyframes up { from { translate: -50% 12px; opacity: 0; } } }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 24px 0 0; } .pair figure { margin: 0; } .pair video { width: 100%; display: block; border-radius: 18px; background: var(--panel); aspect-ratio: 9 / 16; } .pair figcaption { margin-top: 8px; color: var(--silver); font-size: 16px; }
+  pre:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; } .code .use { margin-top: 12px; } .code h3 { color: var(--bone); font-size: clamp(30px, 8vw, 42px); } .need { padding-left: 22px; } .need li { margin: 0 0 10px; }
+</style>
+<style>
+  .reel { display: block; width: min(100%, 360px); margin: 28px auto 0; aspect-ratio: 9 / 16; border-radius: 18px; background: var(--panel); }
+  .honest { margin: 28px 0 0; padding: 20px; border-radius: 18px; border: 1px solid var(--line); }
+  .honest p { margin: 0 0 10px; } .honest p:last-child { margin: 0; color: var(--silver); }
+  .ba { aspect-ratio: 9 / 16; max-width: 420px; margin: 0 auto; }
+  .fixes { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .fixes li { padding: 18px; background: var(--panel); border-radius: 18px; }
+  .fixes strong { display: block; margin-bottom: 4px; } .fixes span { color: var(--silver); }
+</style>
+<style>
+  .six-intro { margin: 0 0 16px; color: var(--silver); }
+  .six { list-style: none; margin: 0 -20px; padding: 4px 20px 16px; display: grid; grid-auto-flow: column; grid-auto-columns: min(64%, 230px); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 20px; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .six li { scroll-snap-align: start; display: flex; flex-direction: column; background: var(--panel); border-radius: 18px; overflow: hidden; }
+  .six .pic { position: relative; aspect-ratio: 9 / 16; background: #000; }
+  .six img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .six .n { position: absolute; top: 10px; left: 10px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--yellow); color: var(--void); font-weight: 700; }
+  .six .t { position: absolute; top: 14px; right: 10px; padding: 2px 8px; border-radius: 999px; background: rgba(9,10,12,.75); font-size: 13px; font-weight: 500; }
+  .six .txt { padding: 14px 16px 18px; }
+  .six strong { display: block; font-size: 18px; margin-bottom: 4px; }
+  .six span.d { color: var(--silver); font-size: 15px; line-height: 1.45; }
+  .six li.bonus { background: transparent; border: 2px solid var(--yellow); }
+  .six li.bonus .n { width: auto; padding: 0 12px; border-radius: 999px; }
+  .six-hint { margin: 4px 0 0; color: var(--silver); font-size: 14px; }
+  .six:focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">From the reel · the brief and the fixes</p>
+  <h1>The subway that <em>builds itself</em>, and the writer who steps off.</h1>
+  <p class="lead">Coloured boxes, grey clay, real materials, the graffiti. Then a blackout, the doors open and a writer gets out to watch the piece leave. Nine seconds, all of it rendered in Blender from scripts Claude wrote. Here is what I gave Claude, and what went wrong on the way.</p>
+  <video class="reel" src="media/reel.mp4" controls loop playsinline poster="media/poster.jpg" preload="metadata" aria-label="The subway scene building itself, then a green cartoon character stepping off the train and watching it leave"></video>
+
+  <h2>The 8 steps</h2>
+  <p class="six-intro">The same steps you saw in the reel. Every picture is a real frame from the render.</p>
+  <ol class="six" tabindex="0" aria-label="The steps, scroll sideways">
+    <li><div class="pic"><img src="media/step1.jpg" alt="Step 1: The station as flat coloured boxes" width="480" height="854" loading="lazy"><span class="n">1</span><span class="t">1.9 s</span></div><div class="txt"><strong>Boxes</strong><span class="d">Every object becomes a flat coloured box that drops into place.</span></div></li>
+    <li><div class="pic"><img src="media/step2.jpg" alt="Step 2: The station in grey clay" width="480" height="854" loading="lazy"><span class="n">2</span><span class="t">2.9 s</span></div><div class="txt"><strong>Clay</strong><span class="d">The real model in one grey material, so you check the shapes first.</span></div></li>
+    <li><div class="pic"><img src="media/step3.jpg" alt="Step 3: The station with real materials, no graffiti yet" width="480" height="854" loading="lazy"><span class="n">3</span><span class="t">4.0 s</span></div><div class="txt"><strong>Materials</strong><span class="d">Real materials under flat light. The scan line swaps them in.</span></div></li>
+    <li><div class="pic"><img src="media/step4.jpg" alt="Step 4: The NOTORIOUS graffiti on the train" width="480" height="854" loading="lazy"><span class="n">4</span><span class="t">5.3 s</span></div><div class="txt"><strong>Graffiti</strong><span class="d">Your image projected on the train, revealed left to right.</span></div></li>
+    <li><div class="pic"><img src="media/step5.jpg" alt="Step 5: The train doors open and the green character steps out" width="480" height="854" loading="lazy"><span class="n">5</span><span class="t">6.4 s</span></div><div class="txt"><strong>Doors</strong><span class="d">Blackout, hard cut to a low camera, the doors slide open, the tubes come back.</span></div></li>
+    <li><div class="pic"><img src="media/step6.jpg" alt="Step 6: The character on the platform, the graffiti whole again behind it" width="480" height="854" loading="lazy"><span class="n">6</span><span class="t">7.2 s</span></div><div class="txt"><strong>Writer</strong><span class="d">A free character with a Mixamo walk steps off, and the doors close behind it.</span></div></li>
+    <li><div class="pic"><img src="media/step7.jpg" alt="Step 7: The train leaving with the graffiti behind the character" width="480" height="854" loading="lazy"><span class="n">7</span><span class="t">7.7 s</span></div><div class="txt"><strong>Exit</strong><span class="d">The train leaves with the piece while the camera circles the writer.</span></div></li>
+    <li><div class="pic"><img src="media/step8.jpg" alt="Step 8: The character looking down the empty track" width="480" height="854" loading="lazy"><span class="n">8</span><span class="t">8.9 s</span></div><div class="txt"><strong>Last look</strong><span class="d">The writer turns toward the train that just left.</span></div></li>
+  </ol>
+  <p class="six-hint" aria-hidden="true">Swipe for the next step →</p>
+
+  <h2>What you need</h2>
+  <ul class="need">
+    <li><strong>Claude Code</strong>, or another Claude that can run commands on your computer. Claude Code isn't in the free plan.</li>
+    <li><strong><a href="https://www.blender.org/download/">Blender</a></strong>, free. I used Blender 3.6 with Cycles on a laptop RTX 4050.</li>
+    <li><strong>A scene in glTF or GLB.</strong> <a href="https://sketchfab.com/search?features=downloadable&amp;type=models">Sketchfab</a> and <a href="https://polyhaven.com/models">Poly Haven</a> have free ones. Read the licence and credit the author when it asks.</li>
+    <li><strong>A character.</strong> Mine is a free Sketchfab model. <a href="https://www.mixamo.com/">Mixamo</a> (free, needs an Adobe account) adds the skeleton and the walk.</li>
+    <li><strong>An image for the graffiti</strong> on a plain background. I asked ChatGPT for one on green, and Claude removed the green.</li>
+    <li><strong>Time.</strong> Each frame is a real render. At 720 px my laptop takes about 12 seconds a frame, and the video has 270. Low resolution tests take a few seconds each.</li>
+  </ul>
+
+  <h2>The brief</h2>
+  <section class="code" aria-labelledby="h-brief">
+    <div class="code-top"><span class="num">One message, swap the three paths</span><button type="button" data-copy="p-brief">Copy prompt</button></div>
+    <h3 id="h-brief">Build the scene, step by step</h3>
+    <p>I didn't send one perfect prompt: it took many messages. This is what they add up to, so you can send it in one go and correct from there.</p>
+    <pre id="p-brief" tabindex="0">Import &lt;path to your station&gt;.glb into Blender and save it as a .blend.
+Then write a Blender Python script that renders a 9 second vertical video (1080x1920, 30 fps) of the scene building itself:
+1 boxes: every main object as a flat coloured box, in daylight, dropping or sliding into place one after the other, with a small bounce;
+2 shapes: the real model, all one grey clay material;
+3 materials: the real materials, under flat light;
+4 graffiti: paint &lt;path to image&gt;.png onto the side of the train, projected in world space so it follows the doors and keeps the dirt underneath, revealed left to right with a ragged edge; spray cans on the floor.
+Between steps 1-2 and 2-3, sweep a thin yellow scan line from near to far. From the first frame to the blackout the camera moves slowly forward, at a steady speed, without stopping.
+5 doors: everything goes dark; on that exact frame cut to a low camera in front of the train door. Separate the real door panels from the train mesh and slide them open into the wall, with a dim light inside the car. Then the ceiling tubes switch on one by one;
+6 writer: &lt;path to character&gt;.fbx, with a walk cycle, steps off the train and walks away from the edge in a smooth curve; the doors close behind and the graffiti is whole again;
+7 exit: the train pulls out, speeding up, with motion blur, and takes the graffiti with it. The camera circles the character about 40 degrees;
+8 last look: the character turns while still walking, until it faces the way the train went.
+Render each state of steps 1-4 as its own image layer with the same camera and blend them with a mask. Before rendering everything, show me a few test frames at low resolution, including the first and last frame of every camera move.</pre>
+    <p class="use">Ask for test frames first, at low resolution. Fixing a still is cheap, fixing 270 frames is not.</p>
+  </section>
+
+  <h2>What I had to fix</h2>
+  <ol class="fixes">
+    <li><strong>Start from a model.</strong><span>Claude first drew the station from scratch. It looked fake. I stopped it and downloaded a ready one.</span></li>
+    <li><strong>The door was a black panel.</strong><span>The first version just put a dark rectangle on the train. Now the real door panels are cut from the model and slide 60 cm into the wall, and you see the inside of the car.</span></li>
+    <li><strong>The door cuts the word.</strong><span>It opens right in the middle of NOTORIOUS. The paint had to slide with the panels, so the word is whole again when they close.</span></li>
+    <li><strong>A character with no skeleton.</strong><span>Mixamo refused my file until it was scaled in centimetres instead of metres. Then the automatic rig worked.</span></li>
+    <li><strong>A snap in the walk.</strong><span>The path had a corner, so the character turned 20 degrees in one frame. A curve fixed it: now it turns a little on every frame.</span></li>
+    <li><strong>Too close to the train.</strong><span>The writer stopped on the yellow line while the train was leaving. The walk is longer now and ends behind the line.</span></li>
+    <li><strong>A second that stood still.</strong><span>Between boxes and clay nothing moved for almost a second. A slow forward move from the first frame to the blackout fixed it.</span></li>
+    <li><strong>A smear on the cut.</strong><span>Motion blur mixed the two camera positions on the last frame before the blackout. The camera must jump there, not travel.</span></li>
+    <li><strong>A column in the last shot.</strong><span>The camera followed the writer and ended up behind a column. Test the last frame of every camera move before the big render.</span></li>
+    <li><strong>Full HD was too slow.</strong><span>It took about 115 seconds a frame. I render at 720 px with fewer samples and a faster denoiser, then scale up. Small labels get a little softer.</span></li>
+  </ol>
+
+  <h2>Still not right</h2>
+  <ul class="limits">
+    <li><strong>The boxes are simpler than the station.</strong> No stairs, no ads.</li>
+    <li><strong>Not only the tubes.</strong> The light on the train comes from hidden panels that switch on with the tubes.</li>
+    <li><strong>A train can't do that.</strong> A real one needs far longer to leave the station. Mine is out in a second and a half, or the reel would be too long.</li>
+    <li><strong>Tested on one scene.</strong> The brief is what my messages add up to. Send it with your own model and expect a round of corrections.</li>
+  </ul>
+
+  <div class="follow">
+    <h2>Stuck on a step?</h2>
+    <p>Reply to my DM and tell me where. I post what I learn about design and AI every day.</p>
+    <a href="https://www.instagram.com/thenotorious.rgb/">Follow @thenotorious.rgb</a>
+  </div>
+</main>
+<footer>
+  <p>Made by The Notorious RGB, December 2026, on Windows 11.</p>
+  <p>This work is based on "FREE // Subway Station &amp; R46 Subway" (<a href="https://sketchfab.com/3d-models/free-subway-station-r46-subway-ae5aadde1c6f48a19b32b309417a669b">Sketchfab</a>) by Alex Murias - Unikosplay (<a href="https://sketchfab.com/Xlay3D">sketchfab.com/Xlay3D</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: one column and its signs removed, graffiti, cans and lights added, one door made to open. The character is "Charactor Hip Hop Stylized" (<a href="https://sketchfab.com/3d-models/charactor-hip-hop-stylized-fa3e91339e584ff8b16debb9ff8585a0">Sketchfab</a>) by P-Vi.Art (<a href="https://sketchfab.com/dpducphong">sketchfab.com/dpducphong</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: skeleton and walk added with Mixamo. Spray cans from Poly Haven (CC0). The graffiti image was made with ChatGPT. Not affiliated with Anthropic, Blender or OpenAI.</p>
+</footer>
+<div class="toast" role="status" aria-live="polite" hidden></div>
+<script>
+  const toast = document.querySelector('.toast'); let t;
+  const say = m => { toast.textContent = m; toast.hidden = false; clearTimeout(t); t = setTimeout(() => toast.hidden = true, 1600); };
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    const text = document.getElementById(b.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); }
+    catch { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+    say('Prompt copied');
+  }));
+  document.querySelectorAll('.ba input').forEach(i => i.addEventListener('input', () => i.parentElement.style.setProperty('--p', i.value + '%')));
+</script>
+</body>
+</html>
